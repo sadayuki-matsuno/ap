@@ -27,7 +27,7 @@ When an agent hands you a Slack reply, a SQL query and a PR description in one a
 - **Search with filters**: `repo:`, `session:`, `kind:` and `pinned` combine with free text (trigram full-text search over content, label and prompt)
 - **Secrets stay quiet**: known token formats (GitHub, `sk-` keys, AWS access keys, private keys, Slack) are detected; lists mask them until you reveal them, and a clipboard write for them is marked concealed for clipboard managers
 - **24-hour retention**: older clips are pruned as you copy; pinned clips are kept
-- **Send to the Mac you're sitting at**: working on this Mac's terminal from another Mac through Rex? `ap --remote` also hands the clip to that Mac's Ap.app, so it shows up in the picker there
+- **Rex support**: inside a Rex terminal, `ap --remote` sends the clip to the Mac you're connected from (via `rex open`, which needs Rex's Remote Control on that Mac), so it shows up in that Mac's picker. See [Remote clips](#remote-clips-rex)
 - **A real CLI too**: `ap list` (grouped by session, `--json` for scripts and fzf), `ap paste 2`, `ap pin`, `ap delete`, `ap doctor`
 - **English and Japanese UI**: follows the macOS language, or pick one in Settings
 - **Local only**: one SQLite file (WAL, mode 600). Nothing leaves the machine unless you ask for it with `--remote`
@@ -97,7 +97,7 @@ Ordinary copies you make yourself are never captured. Copies made by hand from a
 | `... \| ap -c` | Record and also write the clipboard, like pbcopy (`--clipboard`) |
 | `... \| ap --label "Slack reply"` | Record with a label shown in lists and the picker |
 | `... \| ap --concealed` | Mark as sensitive (masked in lists, concealed on the clipboard) |
-| `... \| ap --remote` | Record here and also send the clip to the Mac whose Rex app is connected to this terminal (see [Remote clips](#remote-clips)). Also `ap copy --remote` |
+| `... \| ap --remote` | Record here and also send the clip to the Mac whose Rex app is connected to this terminal (see [Remote clips](#remote-clips-rex)). Also `ap copy --remote` |
 | `ap list` | History grouped by session, newest first (runs pending enrichment first); used clips end their line with `✓ <count>` |
 | `ap list --session ID --limit 20` | One session, at most 20 clips |
 | `ap list --json` | Machine-readable, including `paste_count` and `source_host` (concealed content is blanked) |
@@ -143,9 +143,9 @@ session:"api refactor" pinned  # session title substring, pinned clips only
 
 The menu shows the 10 newest clips (click one to copy it), **Open Picker**, quick toggles for **Enter pastes into the frontmost app** and **Launch at Login**, **Language**, **Settings...**, and **Allow Direct Paste...** until Accessibility is granted.
 
-### Remote clips
+### Remote clips (Rex)
 
-When you work in this Mac's terminal from another Mac with the Rex terminal app, the clips land in this Mac's history, not in the picker of the Mac in front of you. `ap --remote` (or `ap copy --remote`) records the clip here as usual, then sends it over:
+Ap supports the Rex terminal app. When you work in this Mac's terminal from another Mac with Rex, the clips land in this Mac's history, not in the picker of the Mac in front of you. `ap --remote` (or `ap copy --remote`) records the clip here as usual, then sends it over:
 
 1. It writes the clip as a `.apclip` file into a private temporary directory (`ap-remote` under the per-user temp directory, mode 700; the file is mode 600). A concealed clip's file is deleted about 3 seconds after `rex open` returns; other files older than an hour are deleted on the next send.
 2. It runs `rex open <file>`, which downloads the file to the Mac whose Rex app owns this terminal pane and opens it there. The clip text travels only inside the file, never on a command line or in a URL.
