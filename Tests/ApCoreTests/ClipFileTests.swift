@@ -34,6 +34,13 @@ let remoteSession = Session(
         #expect(throws: ClipFile.UnsupportedVersion(version: ClipFile.currentVersion + 1)) { try ClipFile(data: data) }
     }
 
+    @Test func rejectsANonPositiveVersion() throws {
+        var object = try JSONSerialization.jsonObject(with: try makeClipFile().encoded()) as! [String: Any]
+        object["version"] = 0
+        let data = try JSONSerialization.data(withJSONObject: object)
+        #expect(throws: ClipFile.UnsupportedVersion(version: 0)) { try ClipFile(data: data) }
+    }
+
     @Test func carriesTheSessionTitleAndPromptFromTheTranscript() throws {
         let projects = FileManager.default.temporaryDirectory.appendingPathComponent("ap-projects-\(UUID().uuidString)")
         let project = projects.appendingPathComponent("-work-ap", isDirectory: true)

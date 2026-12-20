@@ -49,7 +49,7 @@ public struct ClipFile: Codable, Equatable, Sendable {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let version = try decoder.decode(Header.self, from: data).version
-        guard version <= Self.currentVersion else { throw UnsupportedVersion(version: version) }
+        guard (1...Self.currentVersion).contains(version) else { throw UnsupportedVersion(version: version) }
         self = try decoder.decode(Self.self, from: data)
     }
 
