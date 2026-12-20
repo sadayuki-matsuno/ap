@@ -19,6 +19,7 @@
 "Session" = "Session";
 "Subagent" = "Subagent";
 "Location" = "Location";
+"From" = "From";
 "Copied" = "Copied";
 "Enrich" = "Enrich";
 "pending" = "pending";

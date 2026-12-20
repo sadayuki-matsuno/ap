@@ -31,5 +31,42 @@
 	<true/>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<!-- .apclip: a clip sent from another Mac with `ap --remote`; opening one imports it into the history -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Ap Clip</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.sadayuki-matsuno.ap.clip</string>
+			</array>
+		</dict>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.sadayuki-matsuno.ap.clip</string>
+			<key>UTTypeDescription</key>
+			<string>Ap Clip</string>
+			<!-- public.data, not public.json: Quick Look and text editors don't claim it, so a clip isn't previewed -->
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>apclip</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

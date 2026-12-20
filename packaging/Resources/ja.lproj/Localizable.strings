@@ -19,6 +19,7 @@
 "Session" = "セッション";
 "Subagent" = "サブエージェント";
 "Location" = "場所";
+"From" = "送信元";
 "Copied" = "コピー日時";
 "Enrich" = "文脈付け";
 "pending" = "処理待ち";

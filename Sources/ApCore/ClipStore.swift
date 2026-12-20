@@ -174,6 +174,9 @@ public final class ClipStore: Sendable {
                 ALTER TABLE sessions ADD COLUMN git_branch TEXT;
                 """)
         }
+        migrator.registerMigration("v4-source-host") { db in
+            try db.execute(sql: "ALTER TABLE clips ADD COLUMN source_host TEXT")
+        }
         return migrator
     }
 
@@ -218,6 +221,47 @@ public final class ClipStore: Sendable {
             try Self.prune(db, olderThan: Self.retention, now: now)
         }
         return clip
+    }
+
+    /// Imports a clip sent from another Mac (a .apclip file), keeping its label, concealed flag and context, and its
+    /// session when this Mac doesn't know it yet. Returns nil when a clip with the same uuid is already here
+    @discardableResult
+    public func importClip(_ file: ClipFile, now: Date) throws -> Clip? {
+        var clip = file.clip
+        clip.id = nil
+        clip.pinned = false
+        clip.pasteCount = 0
+        clip.lastPastedAt = nil
+        clip.concealed = clip.concealed || SecretDetector.containsSecret(clip.content)
+        // The transcript is on the other Mac: there is nothing to enrich here
+        clip.enrichState = EnrichState.done.rawValue
+        clip.sourceHost = file.host
+        return try dbPool.write { db in
+            guard try Clip.filter(Column("uuid") == clip.uuid).isEmpty(db) else { return nil }
+            if let sessionId = clip.sessionId {
+                let session = file.session?.sessionId == sessionId ? file.session : nil
+                // What this Mac already knows about the session wins (transcript_path is meaningless here)
+                try db.execute(
+                    sql: """
+                        INSERT INTO sessions (session_id, agent, title, first_prompt, cwd, repository, git_branch, terminal,
+                          first_seen_at, last_seen_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(session_id) DO UPDATE SET
+                          last_seen_at = MAX(sessions.last_seen_at, excluded.last_seen_at),
+                          title = COALESCE(sessions.title, excluded.title),
+                          first_prompt = COALESCE(sessions.first_prompt, excluded.first_prompt)
+                        """,
+                    arguments: [
+                        sessionId, session?.agent ?? clip.agent, session?.title, session?.firstPrompt,
+                        session?.cwd ?? clip.cwd, session?.repository ?? clip.repository,
+                        session?.gitBranch ?? clip.gitBranch, session?.terminal ?? clip.terminal,
+                        clip.createdAt, clip.createdAt,
+                    ])
+            }
+            try clip.insert(db)
+            try Self.prune(db, olderThan: Self.retention, now: now)
+            return clip
+        }
     }
 
     /// Deletes expired unpinned clips and sessions left without clips. Returns the number of deleted clips
