@@ -168,7 +168,7 @@ struct List: ParsableCommand {
                 if clip.pinned { line += " 📌" }
                 if let badge = ClipListing.usageBadge(pasteCount: clip.pasteCount) { line += " \(badge)" }
                 if let location = ClipListing.clipLocation(clip, session: group.session) { line += " @ \(location)" }
-                if let sourceHost = clip.sourceHost { line += " from \(sourceHost)" }
+                if let sender = ClipListing.senderLabel(clip) { line += " \(sender)" }
                 if let subagent = clip.subagent { line += " <- subagent: \(subagent.prefix(40))" }
                 if clip.enrichState != EnrichState.done.rawValue { line += " (\(clip.enrichState))" }
                 print(line)
@@ -204,6 +204,7 @@ struct List: ParsableCommand {
             let subagent: String?
             let pasteCount: Int
             let sourceHost: String?
+            let imported: Bool
             let createdAt: String
             let session: Session?
         }
@@ -217,7 +218,7 @@ struct List: ParsableCommand {
                 terminal: clip.terminal,
                 enrichState: clip.enrichState, toolUseId: clip.toolUseId, promptSnapshot: clip.promptSnapshot,
                 contextSnapshot: clip.contextSnapshot, subagent: clip.subagent, pasteCount: clip.pasteCount,
-                sourceHost: clip.sourceHost,
+                sourceHost: clip.sourceHost, imported: ClipListing.isImported(clip),
                 createdAt: formatter.string(from: Date(timeIntervalSince1970: Double(clip.createdAt) / 1000)),
                 session: clip.sessionId.flatMap { sessions[$0] })
         }

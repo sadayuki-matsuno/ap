@@ -163,7 +163,11 @@ struct ClipRow: View {
                 if let label = clip.label { Text(label).fontWeight(.medium) }
                 Text(clip.contentKind ?? "text")
                 if clip.subagent != nil { Label("subagent", systemImage: "arrow.turn.down.right") }
-                if let sourceHost = clip.sourceHost { Label(sourceHost, systemImage: "desktopcomputer") }
+                if ClipListing.isImported(clip) {
+                    Label("Unverified", systemImage: "exclamationmark.triangle.fill")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(selected ? Color.white : Color.orange)
+                }
                 Text(formatTime(clip.createdAt))
                 if onPasteboard {
                     Label("on clipboard", systemImage: "doc.on.clipboard")
@@ -265,7 +269,7 @@ struct ClipDetail: View {
             row("Session", sessionText)
             if let subagent = clip.subagent { row("Subagent", subagent) }
             if !location.isEmpty { row("Location", location) }
-            if let sourceHost = clip.sourceHost { row("From", sourceHost) }
+            if let sourceHost = clip.sourceHost { row("From (unverified, self-reported)", ClipListing.displaySender(sourceHost)) }
             row("Copied", formatFullTime(clip.createdAt) + " \u{00B7} " + pasted)
             if clip.enrichState != EnrichState.done.rawValue {
                 row("Enrich", String(localized: String.LocalizationValue(clip.enrichState)))

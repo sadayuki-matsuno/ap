@@ -19,7 +19,8 @@
 "Session" = "セッション";
 "Subagent" = "サブエージェント";
 "Location" = "場所";
-"From" = "送信元";
+"From (unverified, self-reported)" = "送信元（未確認・自己申告）";
+"Unverified" = "未確認";
 "Copied" = "コピー日時";
 "Enrich" = "文脈付け";
 "pending" = "処理待ち";

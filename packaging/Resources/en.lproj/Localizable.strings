@@ -19,7 +19,8 @@
 "Session" = "Session";
 "Subagent" = "Subagent";
 "Location" = "Location";
-"From" = "From";
+"From (unverified, self-reported)" = "From (unverified, self-reported)";
+"Unverified" = "Unverified";
 "Copied" = "Copied";
 "Enrich" = "Enrich";
 "pending" = "pending";

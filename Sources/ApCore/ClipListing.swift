@@ -58,6 +58,19 @@ public enum ClipListing {
         pasteCount > 0 ? "\u{2713} \(pasteCount)" : nil
     }
 
+    /// True for a clip imported from a .apclip file: it came from outside and nothing proves who sent it
+    public static func isImported(_ clip: Clip) -> Bool { clip.sourceHost != nil }
+
+    /// The self-reported sender name made safe to print: control characters (terminal escapes, newlines) become "?" and it is cut at 60 characters
+    public static func displaySender(_ host: String) -> String {
+        String(host.map { $0.unicodeScalars.contains { $0.properties.generalCategory == .control } ? "?" : $0 }.prefix(60))
+    }
+
+    /// "from ma2no (unverified)" for an imported clip; nil for a clip recorded here
+    public static func senderLabel(_ clip: Clip) -> String? {
+        clip.sourceHost.map { "from \(displaySender($0)) (unverified)" }
+    }
+
     /// One-line preview. Concealed clips are masked
     public static func preview(_ clip: Clip, maxLength: Int) -> String {
         if clip.concealed { return "•••••••• (concealed, \(clip.content.count) chars)" }
