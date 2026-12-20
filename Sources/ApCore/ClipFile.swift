@@ -1,4 +1,5 @@
 import Foundation
+import SystemConfiguration
 
 /// A clip sent to another Mac as a `.apclip` file (`ap --remote`), imported into the history there by Ap.app.
 /// JSON with snake_case keys: `version`, `host` (the sending Mac), `clip` (a Clip row) and `session` (its session, if any)
@@ -84,17 +85,38 @@ public enum RemoteSend {
     /// rex open waits for the other Mac; don't hang the caller if it never answers
     static let rexTimeout: TimeInterval = 30
 
+    /// A concealed clip's file is deleted this long after rex open returns (rex has finished reading it by then)
+    public static let concealedFileLifetime: TimeInterval = 3
+
+    /// The name the other Mac shows as the sender: the computer name from System Settings, else the short host name
+    /// (gethostname without .local), else "remote"
+    public static func senderName(
+        computerName: () -> String? = { SCDynamicStoreCopyComputerName(nil, nil) as String? },
+        hostName: () -> String? = {
+            var buffer = [CChar](repeating: 0, count: 256)
+            return gethostname(&buffer, buffer.count) == 0
+                ? String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self) : nil
+        }
+    ) -> String {
+        if let name = computerName(), !name.isEmpty { return name }
+        guard let name = hostName(), !name.isEmpty else { return "remote" }
+        return name.hasSuffix(".local") ? String(name.dropLast(6)) : name
+    }
+
     /// ap-remote in the per-user temporary directory (/var/folders/.../T, already private to the user)
     public static func defaultDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("ap-remote", isDirectory: true)
     }
 
     /// Returns the written file. Nothing is written when this is not a Rex terminal or rex is missing, and the file is
-    /// removed again when rex fails
+    /// removed again when rex fails. The file of a concealed clip is also removed concealedLifetime seconds after rex
+    /// succeeds (the returned URL is then gone); other files stay until a later send cleans them up
     @discardableResult
     public static func send(
         _ file: ClipFile, environment: [String: String], directory: URL,
-        runRex: (String, [String]) throws -> Int32 = runRex
+        runRex: (String, [String]) throws -> Int32 = runRex,
+        concealedLifetime: TimeInterval = concealedFileLifetime,
+        sleep: (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) }
     ) throws -> URL {
         guard [environment["REX_BLOCK"], environment["REX_CLIENT"]].contains(where: { !($0 ?? "").isEmpty }) else {
             throw Failure.notRexTerminal
@@ -129,6 +151,10 @@ public enum RemoteSend {
         guard status == 0 else {
             try? fileManager.removeItem(at: url)
             throw Failure.rexFailed(status: status)
+        }
+        if file.clip.concealed {
+            sleep(concealedLifetime)
+            try? fileManager.removeItem(at: url)
         }
         return url
     }

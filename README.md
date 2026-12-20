@@ -147,9 +147,9 @@ The menu shows the 10 newest clips (click one to copy it), **Open Picker**, quic
 
 When you work in this Mac's terminal from another Mac with the Rex terminal app, the clips land in this Mac's history, not in the picker of the Mac in front of you. `ap --remote` (or `ap copy --remote`) records the clip here as usual, then sends it over:
 
-1. It writes the clip as a `.apclip` file into a private temporary directory (`ap-remote` under the per-user temp directory, mode 700; the file is mode 600). Files older than an hour are deleted on the next send.
+1. It writes the clip as a `.apclip` file into a private temporary directory (`ap-remote` under the per-user temp directory, mode 700; the file is mode 600). A concealed clip's file is deleted about 3 seconds after `rex open` returns; other files older than an hour are deleted on the next send.
 2. It runs `rex open <file>`, which downloads the file to the Mac whose Rex app owns this terminal pane and opens it there. The clip text travels only inside the file, never on a command line or in a URL.
-3. Ap.app on that Mac imports the clip into its history, with its label, the concealed flag, the session title, the prompt behind it and where it was copied (repository, branch, terminal), plus the sending Mac's name, shown as **From** in the picker and as `from <host>` in `ap list`. It doesn't open the picker or take the focus, and it deletes the downloaded file. Opening the same file twice imports it once.
+3. Ap.app on that Mac imports the clip into its history, with its label, the concealed flag, the session title, the prompt behind it and where it was copied (repository, branch, terminal), plus the sending Mac's name (its computer name from System Settings), shown as **From** in the picker and as `from <host>` in `ap list`. It doesn't open the picker or take the focus, and it deletes the downloaded file. Opening the same file twice imports it once.
 
 Requirements: the terminal is a Rex terminal (`REX_BLOCK` or `REX_CLIENT` is set; `REX_CLIENT` picks the target app explicitly), `rex` is on `PATH`, **Remote Control** is on in the Rex app on the other Mac, and Ap.app is installed there. When any of these fails, the clip stays in this Mac's history, `ap` prints why on stderr and exits 1.
 
@@ -206,7 +206,7 @@ See [docs/design.md](docs/design.md) for the matching rules, the data model and 
 - Everything lives in one SQLite file, `~/Library/Application Support/ap/ap.db` (WAL, file mode 600), with an FTS5 trigram index over content, label and prompt. Override the location with `AP_DB_PATH`
 - Clips older than 24 hours are deleted as you copy (and hourly by Ap.app); pinned clips are kept until you unpin or delete them
 - Known token formats (`ghp_` / `github_pat_`, `sk-`, `AKIA...`, `-----BEGIN ... PRIVATE KEY-----`, `xox[baprs]-`) and anything recorded with `--concealed` are concealed: masked in lists and the picker, excluded from content search, blanked in `ap list --json`, and marked concealed on the clipboard so clipboard managers skip them
-- Ap reads Claude Code's transcripts under `~/.claude/projects` (override with `AP_CLAUDE_PROJECTS_DIR`) and nothing else. It makes no network requests; nothing leaves the machine, except a clip you send with `ap --remote`, which goes to the other Mac through Rex as a `.apclip` file (deleted there after import, and here after an hour)
+- Ap reads Claude Code's transcripts under `~/.claude/projects` (override with `AP_CLAUDE_PROJECTS_DIR`) and nothing else. It makes no network requests; nothing leaves the machine, except a clip you send with `ap --remote`, which goes to the other Mac through Rex as a `.apclip` file (deleted there after import, and here after a few seconds for a concealed clip or after an hour otherwise)
 - `brew uninstall --zap --cask ap` removes the database and the preferences
 
 ## Troubleshooting

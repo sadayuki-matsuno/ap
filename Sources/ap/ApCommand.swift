@@ -95,14 +95,10 @@ func performCopy(_ options: CopyOptions) throws {
         throw ExitCode.failure
     }
     do {
-        // The short host name (gethostname, without .local) tells the other Mac where the clip came from
-        var buffer = [CChar](repeating: 0, count: 256)
-        let hostName = gethostname(&buffer, buffer.count) == 0
-            ? String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self) : "remote"
         let file = try ClipFile(
             clip: recorded.clip, store: recorded.store,
             projectsDirectory: Enricher.defaultProjectsDirectory(environment: environment),
-            host: hostName.hasSuffix(".local") ? String(hostName.dropLast(6)) : hostName)
+            host: RemoteSend.senderName())
         try RemoteSend.send(file, environment: environment, directory: RemoteSend.defaultDirectory())
     } catch {
         printError("ap: recorded here, but not sent to the remote Mac: \(error)")

@@ -3,10 +3,10 @@ import Testing
 @testable import ApCore
 import GRDB
 
-func makeClipFile(uuid: String = "uuid-remote", session: Session? = nil) throws -> ClipFile {
+func makeClipFile(uuid: String = "uuid-remote", session: Session? = nil, concealed: Bool = true) throws -> ClipFile {
     let sender = try makeTemporaryStore()
     let clip = try sender.record(
-        content: "Thanks, I'll take a look", label: "Slack reply", concealed: true, uuid: uuid,
+        content: "Thanks, I'll take a look", label: "Slack reply", concealed: concealed, uuid: uuid,
         context: claudeContext, now: Date(timeIntervalSince1970: 1_800_000_000))
     return ClipFile(host: "host-a", clip: clip, session: session)
 }
@@ -181,7 +181,7 @@ let remoteSession = Session(
     }
 
     @Test func writesAPrivateFileAndOpensItWithRex() throws {
-        let file = try makeClipFile()
+        let file = try makeClipFile(concealed: false)
         let directory = makeDirectory()
         let rexPath = try makeRexPath()
         var invocation: (String, [String])?
@@ -199,5 +199,45 @@ let remoteSession = Session(
         #expect(try fileManager.attributesOfItem(atPath: directory.path)[.posixPermissions] as? Int == 0o700)
         #expect(try fileManager.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int == 0o600)
         #expect(try ClipFile(data: Data(contentsOf: url)) == file)
+    }
+
+    @Test func keepsAPlainClipFileAfterSending() throws {
+        let file = try makeClipFile(concealed: false)
+        var slept = false
+        let url = try RemoteSend.send(
+            file, environment: ["PATH": try makeRexPath(), "REX_BLOCK": "1"], directory: makeDirectory(),
+            runRex: { _, _ in 0 }, concealedLifetime: 3, sleep: { _ in slept = true })
+        #expect(!slept)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test func deletesAConcealedClipFileShortlyAfterRexReturns() throws {
+        let file = try makeClipFile(concealed: true)
+        var existedWhileWaiting: Bool?
+        var waited: TimeInterval?
+        var sentURL: URL?
+        let url = try RemoteSend.send(
+            file, environment: ["PATH": try makeRexPath(), "REX_BLOCK": "1"], directory: makeDirectory(),
+            runRex: { _, arguments in sentURL = URL(fileURLWithPath: arguments[1]); return 0 },
+            concealedLifetime: 3,
+            sleep: { seconds in
+                waited = seconds
+                existedWhileWaiting = FileManager.default.fileExists(atPath: sentURL?.path ?? "")
+            })
+        #expect(waited == 3)
+        #expect(existedWhileWaiting == true)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+}
+
+@Suite struct SenderNameTests {
+    @Test func prefersTheComputerName() {
+        #expect(RemoteSend.senderName(computerName: { "Sadayuki's MacBook Pro" }, hostName: { "Mac.local" }) == "Sadayuki's MacBook Pro")
+    }
+
+    @Test func fallsBackToTheShortHostName() {
+        #expect(RemoteSend.senderName(computerName: { nil }, hostName: { "Mac.local" }) == "Mac")
+        #expect(RemoteSend.senderName(computerName: { "" }, hostName: { "build-box" }) == "build-box")
+        #expect(RemoteSend.senderName(computerName: { nil }, hostName: { nil }) == "remote")
     }
 }
