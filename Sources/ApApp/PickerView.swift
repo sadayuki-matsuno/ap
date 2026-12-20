@@ -142,6 +142,12 @@ struct ClipRow: View {
     let selected: Bool
     let onPasteboard: Bool
 
+    /// Imported (unverified) clips use orange for the whole row, tinted when idle and solid when selected; local clips use the accent color
+    private var rowBackground: Color {
+        if ClipListing.isImported(clip) { return selected ? Color.orange : Color.orange.opacity(0.16) }
+        return selected ? Color.accentColor : Color.clear
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
@@ -184,7 +190,7 @@ struct ClipRow: View {
         .padding(.leading, 22)
         .padding(.trailing, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(selected ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+        .background(rowBackground, in: RoundedRectangle(cornerRadius: 6))
         .padding(.horizontal, 6)
     }
 }
