@@ -27,9 +27,10 @@ When an agent hands you a Slack reply, a SQL query and a PR description in one a
 - **Search with filters**: `repo:`, `session:`, `kind:` and `pinned` combine with free text (trigram full-text search over content, label and prompt)
 - **Secrets stay quiet**: known token formats (GitHub, `sk-` keys, AWS access keys, private keys, Slack) are detected; lists mask them until you reveal them, and a clipboard write for them is marked concealed for clipboard managers
 - **24-hour retention**: older clips are pruned as you copy; pinned clips are kept
+- **Rex support**: inside a Rex terminal, `ap --remote` sends the clip to the Mac you're connected from (via `rex open`, which needs Rex's Remote Control on that Mac), so it shows up in that Mac's picker. See [Remote clips](#remote-clips-rex)
 - **A real CLI too**: `ap list` (grouped by session, `--json` for scripts and fzf), `ap paste 2`, `ap pin`, `ap delete`, `ap doctor`
 - **English and Japanese UI**: follows the macOS language, or pick one in Settings
-- **Local only**: one SQLite file (WAL, mode 600). Nothing leaves the machine
+- **Local only**: one SQLite file (WAL, mode 600). Nothing leaves the machine unless you ask for it with `--remote`
 
 ## Requirements
 
@@ -96,9 +97,10 @@ Ordinary copies you make yourself are never captured. Copies made by hand from a
 | `... \| ap -c` | Record and also write the clipboard, like pbcopy (`--clipboard`) |
 | `... \| ap --label "Slack reply"` | Record with a label shown in lists and the picker |
 | `... \| ap --concealed` | Mark as sensitive (masked in lists, concealed on the clipboard) |
+| `... \| ap --remote` | Record here and also send the clip to the Mac whose Rex app is connected to this terminal (see [Remote clips](#remote-clips-rex)). Also `ap copy --remote` |
 | `ap list` | History grouped by session, newest first (runs pending enrichment first); used clips end their line with `✓ <count>` |
 | `ap list --session ID --limit 20` | One session, at most 20 clips |
-| `ap list --json` | Machine-readable, including `paste_count` (concealed content is blanked) |
+| `ap list --json` | Machine-readable, including `paste_count`, `source_host` and `imported` (concealed content is blanked) |
 | `ap paste 2` | Put the 2nd newest clip back on the clipboard |
 | `ap pin 42` / `ap unpin 42` | Keep clip #42 past the retention period, or stop keeping it |
 | `ap delete 42` | Delete clip #42 (pinned or not) |
@@ -140,6 +142,22 @@ session:"api refactor" pinned  # session title substring, pinned clips only
 </p>
 
 The menu shows the 10 newest clips (click one to copy it), **Open Picker**, quick toggles for **Enter pastes into the frontmost app** and **Launch at Login**, **Language**, **Settings...**, and **Allow Direct Paste...** until Accessibility is granted.
+
+### Remote clips (Rex)
+
+Ap supports the Rex terminal app. When you work in this Mac's terminal from another Mac with Rex, the clips land in this Mac's history, not in the picker of the Mac in front of you. `ap --remote` (or `ap copy --remote`) records the clip here as usual, then sends it over:
+
+1. It writes the clip as a `.apclip` file into a private temporary directory (`ap-remote` under the per-user temp directory, mode 700; the file is mode 600). A concealed clip's file is deleted about 3 seconds after `rex open` returns; other files older than an hour are deleted on the next send.
+2. It runs `rex open <file>`, which downloads the file to the Mac whose Rex app owns this terminal pane and opens it there. The clip text travels only inside the file, never on a command line or in a URL.
+3. Ap.app on that Mac imports the clip into its history, with its label, the concealed flag, the session title, the prompt behind it and where it was copied (repository, branch, terminal), plus the sending Mac's name (its computer name from System Settings), shown as **From (unverified, self-reported)** in the picker and as `from <host> (unverified)` in `ap list`. Every imported clip is shown in orange in the picker (the whole row is tinted, solid orange when selected) with an **Unverified** label. It doesn't open the picker or take the focus, and it deletes the downloaded file. Opening the same file twice imports it once.
+
+Requirements: the terminal is a Rex terminal (`REX_BLOCK` or `REX_CLIENT` is set; `REX_CLIENT` picks the target app explicitly), `rex` is on `PATH`, **Remote Control** is on in the Rex app on the other Mac, and Ap.app is installed there. When any of these fails, the clip stays in this Mac's history, `ap` prints why on stderr and exits 1.
+
+**Imported clips are unverified.** Ap.app imports any `.apclip` file it is asked to open, whoever sent it (a download, a mail attachment, a program in a connected Rex pane), and the sender name is whatever the file says, so it can be faked. That is why imported clips are marked **Unverified** (`ap list` prints `from <host> (unverified)`; `ap list --json` has `"imported": true` next to `source_host`). Read an imported clip before you paste it into a shell, especially one that appears when you didn't just send it.
+
+**Turn Rex's Remote Control on only while you need it.** While it is on, any program running in a connected Rex pane can open files and URLs on that Mac, which includes importing a clip into Ap.
+
+The transcript stays on this Mac, so the copy on the other Mac carries the session title and the latest prompt read at send time; the assistant text right before the copy (which Claude Code writes only after the command exits) isn't included.
 
 ## Settings
 
@@ -192,7 +210,7 @@ See [docs/design.md](docs/design.md) for the matching rules, the data model and 
 - Everything lives in one SQLite file, `~/Library/Application Support/ap/ap.db` (WAL, file mode 600), with an FTS5 trigram index over content, label and prompt. Override the location with `AP_DB_PATH`
 - Clips older than 24 hours are deleted as you copy (and hourly by Ap.app); pinned clips are kept until you unpin or delete them
 - Known token formats (`ghp_` / `github_pat_`, `sk-`, `AKIA...`, `-----BEGIN ... PRIVATE KEY-----`, `xox[baprs]-`) and anything recorded with `--concealed` are concealed: masked in lists and the picker, excluded from content search, blanked in `ap list --json`, and marked concealed on the clipboard so clipboard managers skip them
-- Ap reads Claude Code's transcripts under `~/.claude/projects` (override with `AP_CLAUDE_PROJECTS_DIR`) and nothing else. It makes no network requests; nothing leaves the machine
+- Ap reads Claude Code's transcripts under `~/.claude/projects` (override with `AP_CLAUDE_PROJECTS_DIR`) and nothing else. It makes no network requests; nothing leaves the machine, except a clip you send with `ap --remote`, which goes to the other Mac through Rex as a `.apclip` file (deleted there after import, and here after a few seconds for a concealed clip or after an hour otherwise). In the other direction, Ap.app imports any `.apclip` file it is asked to open and shows the clip as **Unverified**, because the sender name in the file is self-reported
 - `brew uninstall --zap --cask ap` removes the database and the preferences
 
 ## Troubleshooting
@@ -204,6 +222,8 @@ See [docs/design.md](docs/design.md) for the matching rules, the data model and 
 - **A clip shows "pending".** Enrichment waits for Claude Code to write the Bash call to the transcript, which happens when the command exits. It is retried every 5 seconds while Ap.app runs (or on `ap list` / `ap enrich --pending`). After 10 minutes without a match the clip becomes "failed" and keeps the session's latest prompt
 - **A copy made by a subagent.** It is listed under the parent session, marked "subagent", with the subagent's description and task as its context
 - **A clip has no session.** `ap` was run outside Claude Code (no `CLAUDE_CODE_SESSION_ID`), so it is grouped under "No session"
+- **`ap --remote` says "not sent to the remote Mac".** The clip is still in this Mac's history. "not a Rex terminal": run it in a Rex terminal pane (or set `REX_CLIENT`). "rex was not found on PATH": the Rex CLI isn't installed or isn't on `PATH`. "rex open failed": turn on **Remote Control** in the Rex app you are connected from, and check that `rex open -v <some file>` reaches it
+- **A `.apclip` file opens in another app, or nothing happens.** Ap.app must be installed on the receiving Mac and registered as the owner of `.apclip` files. Open Ap.app once from `/Applications`; if Finder still doesn't know the type, run `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Ap.app`
 - **`ap doctor`** prints the database path, enrichment counts, the SQLite version and whether FTS5 trigram works
 
 ## Development

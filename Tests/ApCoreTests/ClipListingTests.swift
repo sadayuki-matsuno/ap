@@ -9,6 +9,22 @@ import Testing
         #expect(ClipListing.usageBadge(pasteCount: 12) == "\u{2713} 12")
     }
 
+    @Test func importedClipsAreLabelledUnverified() throws {
+        let store = try makeTemporaryStore()
+        var clip = try store.record(
+            content: "x", label: nil, concealed: false, uuid: "u", context: claudeContext, now: Date(timeIntervalSince1970: 1_800_000_000))
+        #expect(ClipListing.isImported(clip) == false)
+        #expect(ClipListing.senderLabel(clip) == nil)
+        clip.sourceHost = "ma2no"
+        #expect(ClipListing.isImported(clip))
+        #expect(ClipListing.senderLabel(clip) == "from ma2no (unverified)")
+    }
+
+    @Test func senderNameIsSanitizedForDisplay() {
+        #expect(ClipListing.displaySender("a\u{1B}[31mb\nc") == "a?[31mb?c")
+        #expect(ClipListing.displaySender(String(repeating: "x", count: 100)).count == 60)
+    }
+
     @Test func groupsBySessionNewestFirst() throws {
         let store = try makeTemporaryStore()
         let otherContext = CaptureContext(

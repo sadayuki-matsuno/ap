@@ -37,6 +37,11 @@ struct CopyOptions: ParsableArguments {
 
     @Flag(name: [.customShort("c"), .long], help: "Also write the system clipboard (like pbcopy)")
     var clipboard = false
+
+    @Flag(help: ArgumentHelp(
+        "Also send the clip to the Mac whose Rex app is connected to this terminal (rex open), for its Ap.app",
+        discussion: "The clip is recorded here first; exits non-zero when it could not be sent"))
+    var remote = false
 }
 
 struct Copy: ParsableCommand {
@@ -51,7 +56,8 @@ struct Copy: ParsableCommand {
 }
 
 /// 1. with --clipboard, write the pasteboard (non-zero exit on failure) -> 2. record (failure exits non-zero, or only
-/// warns when the clipboard was written) -> 3. prune expired clips (inside record)
+/// warns when the clipboard was written) -> 3. prune expired clips (inside record) -> 4. with --remote, send the
+/// recorded clip with `rex open` (failure exits non-zero; the local record stays)
 func performCopy(_ options: CopyOptions) throws {
     let data = FileHandle.standardInput.readDataToEndOfFile()
     let content = String(decoding: data, as: UTF8.self)
@@ -67,18 +73,36 @@ func performCopy(_ options: CopyOptions) throws {
         printError("ap: failed to write to the clipboard")
         throw ExitCode.failure
     }
+    let environment = ProcessInfo.processInfo.environment
+    var recorded: (store: ClipStore, clip: Clip)?
     do {
-        let environment = ProcessInfo.processInfo.environment
         let store = try ClipStore(path: ClipStore.defaultPath(environment: environment))
         let context = CaptureContext.fromEnvironment(environment, cwd: FileManager.default.currentDirectoryPath)
-        try store.record(
+        let clip = try store.record(
             content: content, label: options.label, concealed: concealed, uuid: uuid, context: context, now: Date())
+        recorded = (store, clip)
     } catch {
         guard options.clipboard else {
             printError("ap: failed to record history: \(error)")
             throw ExitCode.failure
         }
         printError("ap: warning: failed to record history (the clipboard was still updated): \(error)")
+    }
+
+    guard options.remote else { return }
+    guard let recorded else {
+        printError("ap: not sent to the remote Mac: the clip could not be recorded")
+        throw ExitCode.failure
+    }
+    do {
+        let file = try ClipFile(
+            clip: recorded.clip, store: recorded.store,
+            projectsDirectory: Enricher.defaultProjectsDirectory(environment: environment),
+            host: RemoteSend.senderName())
+        try RemoteSend.send(file, environment: environment, directory: RemoteSend.defaultDirectory())
+    } catch {
+        printError("ap: recorded here, but not sent to the remote Mac: \(error)")
+        throw ExitCode.failure
     }
 }
 
@@ -144,6 +168,7 @@ struct List: ParsableCommand {
                 if clip.pinned { line += " 📌" }
                 if let badge = ClipListing.usageBadge(pasteCount: clip.pasteCount) { line += " \(badge)" }
                 if let location = ClipListing.clipLocation(clip, session: group.session) { line += " @ \(location)" }
+                if let sender = ClipListing.senderLabel(clip) { line += " \(sender)" }
                 if let subagent = clip.subagent { line += " <- subagent: \(subagent.prefix(40))" }
                 if clip.enrichState != EnrichState.done.rawValue { line += " (\(clip.enrichState))" }
                 print(line)
@@ -178,6 +203,8 @@ struct List: ParsableCommand {
             let contextSnapshot: String?
             let subagent: String?
             let pasteCount: Int
+            let sourceHost: String?
+            let imported: Bool
             let createdAt: String
             let session: Session?
         }
@@ -191,6 +218,7 @@ struct List: ParsableCommand {
                 terminal: clip.terminal,
                 enrichState: clip.enrichState, toolUseId: clip.toolUseId, promptSnapshot: clip.promptSnapshot,
                 contextSnapshot: clip.contextSnapshot, subagent: clip.subagent, pasteCount: clip.pasteCount,
+                sourceHost: clip.sourceHost, imported: ClipListing.isImported(clip),
                 createdAt: formatter.string(from: Date(timeIntervalSince1970: Double(clip.createdAt) / 1000)),
                 session: clip.sessionId.flatMap { sessions[$0] })
         }

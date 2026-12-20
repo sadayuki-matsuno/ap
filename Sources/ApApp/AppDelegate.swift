@@ -319,6 +319,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
     }
 
+    // MARK: - .apclip files
+
+    /// A clip sent from another Mac with `ap --remote` (rex open downloads the file here and opens it with Ap).
+    /// It is imported into the history quietly: no picker, and the focus goes back to where it was
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let store = store
+        workQueue.async {
+            for url in urls where url.pathExtension == ClipFile.fileExtension {
+                do {
+                    let file = try ClipFile(data: Data(contentsOf: url))
+                    if try store.importClip(file, now: Date()) == nil {
+                        NSLog("ap: \(url.lastPathComponent) was already imported")
+                    }
+                    // The download is a copy of the clip text (maybe a concealed one); the history has it now
+                    try? FileManager.default.removeItem(at: url)
+                } catch {
+                    NSLog("ap: could not import \(url.path): \(error)")
+                }
+            }
+        }
+        // Opening a document activates the app; with no window of its own showing, hand the focus straight back
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, NSApp.isActive, self.panel?.isVisible != true, self.settingsWindow?.isVisible != true
+                else { return }
+                NSApp.hide(nil)
+            }
+        }
+    }
+
     // MARK: - Picker panel
 
     func togglePicker() {

@@ -142,6 +142,12 @@ struct ClipRow: View {
     let selected: Bool
     let onPasteboard: Bool
 
+    /// Imported (unverified) clips use orange for the whole row, tinted when idle and solid when selected; local clips use the accent color
+    private var rowBackground: Color {
+        if ClipListing.isImported(clip) { return selected ? Color.orange : Color.orange.opacity(0.16) }
+        return selected ? Color.accentColor : Color.clear
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
@@ -163,6 +169,11 @@ struct ClipRow: View {
                 if let label = clip.label { Text(label).fontWeight(.medium) }
                 Text(clip.contentKind ?? "text")
                 if clip.subagent != nil { Label("subagent", systemImage: "arrow.turn.down.right") }
+                if ClipListing.isImported(clip) {
+                    Label("Unverified", systemImage: "exclamationmark.triangle.fill")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(selected ? Color.white : Color.orange)
+                }
                 Text(formatTime(clip.createdAt))
                 if onPasteboard {
                     Label("on clipboard", systemImage: "doc.on.clipboard")
@@ -179,7 +190,7 @@ struct ClipRow: View {
         .padding(.leading, 22)
         .padding(.trailing, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(selected ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+        .background(rowBackground, in: RoundedRectangle(cornerRadius: 6))
         .padding(.horizontal, 6)
     }
 }
@@ -264,6 +275,7 @@ struct ClipDetail: View {
             row("Session", sessionText)
             if let subagent = clip.subagent { row("Subagent", subagent) }
             if !location.isEmpty { row("Location", location) }
+            if let sourceHost = clip.sourceHost { row("From (unverified, self-reported)", ClipListing.displaySender(sourceHost)) }
             row("Copied", formatFullTime(clip.createdAt) + " \u{00B7} " + pasted)
             if clip.enrichState != EnrichState.done.rawValue {
                 row("Enrich", String(localized: String.LocalizationValue(clip.enrichState)))

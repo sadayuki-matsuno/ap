@@ -43,6 +43,8 @@ public struct Clip: Codable, Sendable, Equatable, FetchableRecord, MutablePersis
     public var pasteCount: Int
     public var createdAt: Int64
     public var lastPastedAt: Int64?
+    /// The Mac a clip imported from a .apclip file was recorded on (nil for clips recorded here)
+    public var sourceHost: String? = nil
 
     public mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID
