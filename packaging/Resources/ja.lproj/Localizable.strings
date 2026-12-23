@@ -35,11 +35,13 @@
 "Delete" = "削除";
 "Copy resume command" = "再開コマンドをコピー";
 "Close" = "閉じる";
-"Enter copies only until Ap is allowed in Privacy & Security > Accessibility" = "プライバシーとセキュリティ > アクセシビリティで Ap を許可するまで、Enter はコピーのみです";
+"Enter copies only until Ap is allowed in Privacy & Security > %@" = "プライバシーとセキュリティ > %@ で Ap を許可するまで、Enter はコピーのみです";
 "Allow Ap to paste into other apps" = "Ap が他のアプリへ貼り付けられるようにする";
-"The clip was copied. To paste it directly with Enter, turn on Ap in System Settings > Privacy & Security > Accessibility." = "クリップはコピーしました。Enter で直接貼り付けるには、システム設定 > プライバシーとセキュリティ > アクセシビリティで Ap をオンにしてください。";
-"If Ap is already listed, remove it with − and add it again (a rebuilt Ap is a new app to macOS). If the switch is on, relaunch Ap." = "Ap がすでに一覧にある場合は − で削除してから追加し直してください（ビルドし直した Ap は macOS からは別のアプリに見えます）。スイッチがオンなら Ap を再起動してください。";
-"Open Accessibility Settings" = "アクセシビリティ設定を開く";
+"To paste directly with Enter, turn on Ap in System Settings > Privacy & Security > %@." = "Enter で直接貼り付けるには、システム設定 > プライバシーとセキュリティ > %@ で Ap をオンにしてください。";
+"To paste directly with Enter, open System Settings > Privacy & Security > %@, click +, choose Ap, then choose Override System Protections and confirm each item. Choosing individual apps isn’t enough for Enter to paste, and if you choose none, macOS removes Ap from the list." = "Enter で直接貼り付けるには、システム設定 > プライバシーとセキュリティ > %@ を開き、+ で Ap を選んでから「システム保護を上書き」を選び、各項目を確認してください。アプリを個別に選ぶだけでは Enter で貼り付けられません。アプリを 1 つも選ばないと、macOS が Ap を一覧から削除します。";
+"If Ap is already listed, remove it with − and add it again (an updated Ap can be a new app to macOS). If the switch is on, relaunch Ap." = "Ap がすでに一覧にある場合は − で削除してから追加し直してください（更新した Ap は macOS からは別のアプリに見えることがあります）。スイッチがオンなら Ap を再起動してください。";
+"If Ap is already listed, click its ⓘ and turn on Control Your Entire Mac and All Apps. If that is already on, remove Ap from the list and add it again (an updated Ap can be a new app to macOS), or relaunch Ap." = "Ap がすでに一覧にある場合は、Ap の ⓘ をクリックして「このMac全体とすべてのアプリを制御」をオンにしてください。すでにオンなら、Ap を一覧から削除して追加し直すか（更新した Ap は macOS からは別のアプリに見えることがあります）、Ap を再起動してください。";
+"Open System Settings" = "システム設定を開く";
 "Relaunch Ap" = "Ap を再起動";
 "Not now" = "あとで";
 "Direct paste is on" = "直接貼り付けが有効になりました";
@@ -57,7 +59,7 @@
 "Recent clips" = "最近のクリップ";
 "Open Picker" = "ピッカーを開く";
 "Enter pastes into the frontmost app" = "Enter で前面のアプリに貼り付ける";
-"Enter pastes into the frontmost app (needs Accessibility)" = "Enter で前面のアプリに貼り付ける（アクセシビリティの許可が必要）";
+"Enter pastes into the frontmost app (needs %@)" = "Enter で前面のアプリに貼り付ける（%@の許可が必要）";
 "Allow Direct Paste…" = "直接貼り付けを許可…";
 "Launch at Login" = "ログイン時に起動";
 "Language" = "言語";
@@ -78,6 +80,8 @@
 "Reset to %@" = "%@ に戻す";
 "Esc cancels, Delete resets to the default" = "Esc でキャンセル、Delete でデフォルトに戻す";
 "Accessibility" = "アクセシビリティ";
+"Device Control and Data Access" = "Device Control and Data Access";
+"System & App Protection Override" = "システムとアプリの保護の上書き";
 "Allowed" = "許可済み";
 "Allow…" = "許可…";
 "Picker" = "ピッカー";

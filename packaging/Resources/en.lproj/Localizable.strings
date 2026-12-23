@@ -35,11 +35,13 @@
 "Delete" = "Delete";
 "Copy resume command" = "Copy resume command";
 "Close" = "Close";
-"Enter copies only until Ap is allowed in Privacy & Security > Accessibility" = "Enter copies only until Ap is allowed in Privacy & Security > Accessibility";
+"Enter copies only until Ap is allowed in Privacy & Security > %@" = "Enter copies only until Ap is allowed in Privacy & Security > %@";
 "Allow Ap to paste into other apps" = "Allow Ap to paste into other apps";
-"The clip was copied. To paste it directly with Enter, turn on Ap in System Settings > Privacy & Security > Accessibility." = "The clip was copied. To paste it directly with Enter, turn on Ap in System Settings > Privacy & Security > Accessibility.";
-"If Ap is already listed, remove it with − and add it again (a rebuilt Ap is a new app to macOS). If the switch is on, relaunch Ap." = "If Ap is already listed, remove it with − and add it again (a rebuilt Ap is a new app to macOS). If the switch is on, relaunch Ap.";
-"Open Accessibility Settings" = "Open Accessibility Settings";
+"To paste directly with Enter, turn on Ap in System Settings > Privacy & Security > %@." = "To paste directly with Enter, turn on Ap in System Settings > Privacy & Security > %@.";
+"To paste directly with Enter, open System Settings > Privacy & Security > %@, click +, choose Ap, then choose Override System Protections and confirm each item. Choosing individual apps isn’t enough for Enter to paste, and if you choose none, macOS removes Ap from the list." = "To paste directly with Enter, open System Settings > Privacy & Security > %@, click +, choose Ap, then choose Override System Protections and confirm each item. Choosing individual apps isn’t enough for Enter to paste, and if you choose none, macOS removes Ap from the list.";
+"If Ap is already listed, remove it with − and add it again (an updated Ap can be a new app to macOS). If the switch is on, relaunch Ap." = "If Ap is already listed, remove it with − and add it again (an updated Ap can be a new app to macOS). If the switch is on, relaunch Ap.";
+"If Ap is already listed, click its ⓘ and turn on Control Your Entire Mac and All Apps. If that is already on, remove Ap from the list and add it again (an updated Ap can be a new app to macOS), or relaunch Ap." = "If Ap is already listed, click its ⓘ and turn on Control Your Entire Mac and All Apps. If that is already on, remove Ap from the list and add it again (an updated Ap can be a new app to macOS), or relaunch Ap.";
+"Open System Settings" = "Open System Settings";
 "Relaunch Ap" = "Relaunch Ap";
 "Not now" = "Not now";
 "Direct paste is on" = "Direct paste is on";
@@ -57,7 +59,7 @@
 "Recent clips" = "Recent clips";
 "Open Picker" = "Open Picker";
 "Enter pastes into the frontmost app" = "Enter pastes into the frontmost app";
-"Enter pastes into the frontmost app (needs Accessibility)" = "Enter pastes into the frontmost app (needs Accessibility)";
+"Enter pastes into the frontmost app (needs %@)" = "Enter pastes into the frontmost app (needs %@)";
 "Allow Direct Paste…" = "Allow Direct Paste…";
 "Launch at Login" = "Launch at Login";
 "Language" = "Language";
@@ -78,6 +80,8 @@
 "Reset to %@" = "Reset to %@";
 "Esc cancels, Delete resets to the default" = "Esc cancels, Delete resets to the default";
 "Accessibility" = "Accessibility";
+"Device Control and Data Access" = "Device Control and Data Access";
+"System & App Protection Override" = "System & App Protection Override";
 "Allowed" = "Allowed";
 "Allow…" = "Allow…";
 "Picker" = "Picker";
