@@ -7,7 +7,7 @@ import GRDB
 /// The inline banner at the top of the picker that walks through the Accessibility permission
 enum AccessibilityBanner: Equatable {
     /// Ask for the permission. `retry` once Settings was opened before: then the grant may need a relaunch, or a
-    /// stale entry from an older (ad-hoc signed) build may have to be removed and added again
+    /// stale entry from a build with another signature may have to be removed and added again
     case request(retry: Bool)
     case granted
 }
@@ -16,7 +16,7 @@ enum AccessibilityBanner: Equatable {
 @MainActor
 final class PickerModel: ObservableObject {
     static let pasteOnEnterKey = "pasteOnEnter"
-    /// Set once Accessibility Settings was opened from Ap (later banners add the relaunch / re-add hints)
+    /// Set once System Settings was opened from Ap (later banners add the relaunch / re-add hints)
     static let accessibilityRequestedKey = "accessibilityRequested"
     static let listLimit = 500
 

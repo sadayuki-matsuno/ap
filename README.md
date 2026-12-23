@@ -14,7 +14,7 @@ A clipboard ledger for AI agents on macOS. Agents pipe text into `ap` instead of
 brew install --cask sadayuki-matsuno/tap/ap
 ```
 
-> The prebuilt app is ad-hoc signed (no Apple Developer ID yet). See [Install](#install) and [Troubleshooting](#troubleshooting).
+> The prebuilt app is not notarized (no Apple Developer ID yet). See [Install](#install) and [Troubleshooting](#troubleshooting).
 
 When an agent hands you a Slack reply, a SQL query and a PR description in one afternoon, they all land on the same clipboard and overwrite each other, and an hour later nobody remembers which session wrote which. Pipe them through `ap` instead: every copy is kept for 24 hours with its session title, repository, branch, the prompt that asked for it and the explanation right before it, and your own clipboard is left alone. Press Control-Command-P anywhere, pick one, and Enter pastes it into the app you were in.
 
@@ -49,7 +49,7 @@ Requires Homebrew 5.1.14 or later (run `brew update` first).
 
 The cask installs `Ap.app` into `/Applications` and links the `ap` CLI (which lives inside the app, in `Ap.app/Contents/MacOS/ap`) onto your PATH. Open Ap once; it stays in the menu bar and can start at login (Settings).
 
-> The prebuilt app is ad-hoc signed (no Apple Developer ID yet). The cask clears the quarantine flag from `Ap.app` after every install and upgrade, so neither the app nor the `ap` CLI needs a manual step. Because the signature changes with each release, re-grant Accessibility after an upgrade if Enter stops pasting (see [Troubleshooting](#troubleshooting)). Building from source avoids all of this.
+> The prebuilt app is not notarized (no Apple Developer ID yet). The cask clears the quarantine flag from `Ap.app` after every install and upgrade, so neither the app nor the `ap` CLI needs a manual step. If Enter stops pasting after an upgrade, the app's signature changed and the permission has to be granted again (see [Troubleshooting](#troubleshooting)): always with ad-hoc signed releases, and one last time when upgrading to the first release signed with Ap's own certificate.
 
 ### From source
 
@@ -116,7 +116,7 @@ Press **Control-Command-P** (the default hotkey) anywhere. The picker floats ove
 |---|---|
 | Up / Down | Move the selection |
 | Tab / Shift-Tab | Jump to the next / previous session |
-| Enter | Paste into the app you were in (copy only when "Enter pastes" is off or Accessibility isn't granted) |
+| Enter | Paste into the app you were in (copy only when "Enter pastes" is off or [the permission](#allow-ap-to-paste) isn't granted) |
 | Command-Enter | Copy only |
 | Command-P | Pin / unpin |
 | Command-Delete | Delete the clip (with text in the search field, it deletes the text instead) |
@@ -141,7 +141,7 @@ session:"api refactor" pinned  # session title substring, pinned clips only
   <img src="assets/menu.png" width="567" alt="The Ap menu: the most recent clips with their session title, label and time, then Open Picker with its hotkey, Enter pastes into the frontmost app (checked), Launch at Login, Language, Settings and Quit Ap">
 </p>
 
-The menu shows the 10 newest clips (click one to copy it), **Open Picker**, quick toggles for **Enter pastes into the frontmost app** and **Launch at Login**, **Language**, **Settings...**, and **Allow Direct Paste...** until Accessibility is granted.
+The menu shows the 10 newest clips (click one to copy it), **Open Picker**, quick toggles for **Enter pastes into the frontmost app** and **Launch at Login**, **Language**, **Settings...**, and **Allow Direct Paste...** until [the permission](#allow-ap-to-paste) is granted.
 
 ### Remote clips (Rex)
 
@@ -169,13 +169,27 @@ Open it from the menu (**Settings...**) or with Command-, in the picker.
 
 - **Hotkey**: click the recorder and press a new combination. It must include Control or Option (Command alone is refused, except with Space or an F-key, since a global hotkey would take Command-P, Command-V and friends away from the picker and from every other app); Esc cancels, Delete goes back to the default. Keys are shown as your keyboard layout types them. If another app or macOS already owns the combination, the old hotkey stays and Settings says so. **Reset to ⌃⌘P** restores the default
 - **Enter pastes into the frontmost app**: on, Enter writes the clip, re-activates the app you were in and sends Command-V. Off, Enter only copies
-- **Accessibility**: sending Command-V needs Ap to be allowed in *System Settings > Privacy & Security > Accessibility*. Ap asks on first launch; **Allow...** shows the system prompt and opens the pane. Ap notices the switch within a second, without a relaunch. Until then, Enter copies the clip and the picker shows a banner explaining how to allow it
+- **System & App Protection Override** (**Accessibility** before macOS 27): whether Ap may send Command-V. **Allow...** opens System Settings; see [Allow Ap to paste](#allow-ap-to-paste)
 - **Launch at Login**: registers Ap as a login item (if macOS refuses, move Ap.app to `/Applications` and try again)
 - **Language**: System, English or Japanese. The change applies after Ap relaunches (it offers to)
 
 <p align="center">
   <img src="assets/picker-ja.png" width="820" alt="The same picker with the Japanese UI">
 </p>
+
+### Allow Ap to paste
+
+Sending Command-V to another app needs a permission in *System Settings > Privacy & Security*. Ap asks on first launch, and notices the grant within a second, without a relaunch. Until then, Enter copies the clip and the picker shows a banner explaining how to allow it.
+
+**macOS 27.3 or later**: the pane is called **System & App Protection Override**.
+
+1. Click **+** and choose Ap (**Recently Requested** or **Choose App...**)
+2. When asked which apps Ap may control, choose **Override System Protections** instead of picking apps
+3. Confirm each item of the review
+
+Picking individual apps gives Ap only limited access, which isn't enough for Enter to paste. If you pick none, macOS removes Ap from the list again, so it looks as if adding it did nothing. If Ap is already listed with limited access, click its (i) button and turn on **Control Your Entire Mac and All Apps**. The Accessibility pane on these versions is only for assistive apps such as screen readers; Ap doesn't belong there.
+
+**Earlier versions**: turn on Ap in **Accessibility** (called **Device Control and Data Access** on macOS 27.0 to 27.2).
 
 ## How it works
 
@@ -216,8 +230,9 @@ See [docs/design.md](docs/design.md) for the matching rules, the data model and 
 ## Troubleshooting
 
 - **`brew install` or `brew upgrade` fails with "undefined method `postflight_steps`" or another cask load error.** Your Homebrew is older than 5.1.14, the first version that understands the cask's `postflight_steps` stanza. Run `brew update` (or unset `HOMEBREW_NO_AUTO_UPDATE`) and try again
-- **`ap` prints "Killed: 9" (exit 137), or macOS blocks the app.** The quarantine flag is still on `Ap.app`; an ad-hoc signed binary that carries it is killed when run through the `ap` symlink. The cask clears it on install, but if it is back (for example after a manual download), run `xattr -dr com.apple.quarantine /Applications/Ap.app`. You can also click **Open Anyway** in *System Settings > Privacy & Security*
-- **Accessibility is on, but Enter still only copies.** The grant belongs to the code signature it was given to. After installing a new ad-hoc signed build (including each `brew upgrade --cask ap`), the old "Ap" entry no longer matches: select it in *Privacy & Security > Accessibility*, remove it with the minus button and add Ap again (or use **Allow...** in Settings). If the switch is on and Ap still can't paste, the picker's banner offers **Relaunch Ap**. For your own builds, a stable signing identity (`ap-dev`, see [From source](#from-source)) makes the grant survive rebuilds
+- **`ap` prints "Killed: 9" (exit 137), or macOS blocks the app.** The quarantine flag is still on `Ap.app`; a binary that isn't notarized and carries it is killed when run through the `ap` symlink. The cask clears it on install, but if it is back (for example after a manual download), run `xattr -dr com.apple.quarantine /Applications/Ap.app`. You can also click **Open Anyway** in *System Settings > Privacy & Security*
+- **I add Ap in System Settings and it disappears, or it is listed but Enter still only copies (macOS 27.3 or later).** Ap was added without **Override System Protections**. Follow [Allow Ap to paste](#allow-ap-to-paste)
+- **Ap is allowed, but Enter only copies after an upgrade.** The grant belongs to the code signature it was given to. An ad-hoc signed build has a new signature every time, so the old "Ap" entry no longer matches: remove it from the pane and [add Ap again](#allow-ap-to-paste). If the entry can't be removed, `tccutil reset Accessibility com.sadayuki-matsuno.ap` clears it. The first release signed with Ap's own certificate needs this once more; upgrades between certificate-signed releases keep the grant (`codesign -d -r- /Applications/Ap.app` names a `certificate` instead of a `cdhash` for those). If Ap is allowed and Ap still can't paste, the picker's banner offers **Relaunch Ap**. For your own builds, a stable signing identity (`ap-dev`, see [From source](#from-source)) makes the grant survive rebuilds
 - **The hotkey does nothing.** Another app or macOS owns the combination. Recording it in Settings says "This shortcut is used by another app or macOS" and keeps the old one. If your saved hotkey gets taken while Ap isn't running, Ap falls back to ⌃⌘P at the next launch when that is free, and Settings says which shortcut couldn't be registered; when neither works, the menu shows **Open Picker (shortcut unavailable)** and Settings asks you to record a different shortcut. The menu's **Open Picker** item otherwise shows the hotkey in effect
 - **A clip shows "pending".** Enrichment waits for Claude Code to write the Bash call to the transcript, which happens when the command exits. It is retried every 5 seconds while Ap.app runs (or on `ap list` / `ap enrich --pending`). After 10 minutes without a match the clip becomes "failed" and keeps the session's latest prompt
 - **A copy made by a subagent.** It is listed under the parent session, marked "subagent", with the subagent's description and task as its context
@@ -232,7 +247,7 @@ See [docs/design.md](docs/design.md) for the matching rules, the data model and 
 make test     # swift test (adds the Testing.framework paths automatically when only the Command Line Tools are installed)
 make build    # swift build -c release
 make app      # build/Ap.app, signed with $AP_SIGN_IDENTITY / ap-dev / shepherd-dev when available, else ad hoc
-AP_SIGN_IDENTITY=- make app   # force ad hoc, as CI and the release workflow do
+AP_SIGN_IDENTITY=- make app   # force ad hoc, as CI does
 scripts/make-icons.sh         # regenerate assets/icon.png, AppIcon.icns and the menu bar mark from the SVGs (needs rsvg-convert)
 ```
 
@@ -258,7 +273,15 @@ open -n build/Ap.app --env AP_DB_PATH=/tmp/ap-demo.db --env AP_CLAUDE_PROJECTS_D
 
 Add `--args -AppleLanguages '(ja)'` to the `open` command to try the Japanese UI.
 
-**Releasing.** Push a `vX.Y.Z` tag. The release workflow runs the tests, stamps the version, builds an ad-hoc signed `Ap.app`, publishes `Ap-X.Y.Z.zip` with its checksum, and bumps `Casks/ap.rb` in [sadayuki-matsuno/homebrew-tap](https://github.com/sadayuki-matsuno/homebrew-tap) (the first release creates it from `packaging/ap.rb`; this needs the `HOMEBREW_TAP_TOKEN` secret, without it the tap step is skipped). A tag with a hyphen (`v1.0.0-rc1`) becomes a pre-release and leaves the tap alone.
+**Releasing.** Push a `vX.Y.Z` tag. The release workflow runs the tests, stamps the version, builds and signs `Ap.app`, publishes `Ap-X.Y.Z.zip` with its checksum, and bumps `Casks/ap.rb` in [sadayuki-matsuno/homebrew-tap](https://github.com/sadayuki-matsuno/homebrew-tap) (the first release creates it from `packaging/ap.rb`; this needs the `HOMEBREW_TAP_TOKEN` secret, without it the tap step is skipped). A tag with a hyphen (`v1.0.0-rc1`) becomes a pre-release and leaves the tap alone.
+
+**Release signing certificate.** Releases are signed with one self-signed certificate, so that the permission users grant to Ap survives upgrades. The workflow reads it from two secrets, `AP_SIGNING_CERTIFICATE_P12` (base64) and `AP_SIGNING_CERTIFICATE_PASSWORD`; without them it warns and signs ad hoc. Create it once:
+
+```sh
+scripts/make-signing-certificate.sh ~/ap-signing   # valid for 20 years; prints the two `gh secret set` commands
+```
+
+The output directory must be new and outside any git work tree. Back up both files. Losing or replacing the certificate changes the app's identity to macOS, and every user has to grant the permission again. It is not an Apple Developer ID: the app still isn't notarized, and the cask still clears the quarantine flag.
 
 ## License
 

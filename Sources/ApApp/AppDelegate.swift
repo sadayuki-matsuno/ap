@@ -578,7 +578,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let pasteToggle = NSMenuItem(
             title: trusted
                 ? String(localized: "Enter pastes into the frontmost app")
-                : String(localized: "Enter pastes into the frontmost app (needs Accessibility)"),
+                : String(localized: "Enter pastes into the frontmost app (needs \(accessibilityPaneName))"),
             action: #selector(togglePasteOnEnter), keyEquivalent: "")
         pasteToggle.target = self
         pasteToggle.state = model.pasteOnEnter ? .on : .off
@@ -640,8 +640,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         model.pasteOnEnter.toggle()
     }
 
-    /// Registers Ap in the Accessibility list with the system prompt, opens the pane directly and starts watching
-    /// for the grant. The panel closes so it doesn't float over System Settings
+    /// Asks for the grant with the system prompt, opens System Settings and starts watching for the grant. The prompt
+    /// also lists Ap in the pane before macOS 27.3; since then the user adds Ap with + (see accessibilitySteps). The
+    /// panel closes so it doesn't float over System Settings
     @objc func requestAccessibility() {
         model.banner = nil
         hidePicker()

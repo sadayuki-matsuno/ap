@@ -61,12 +61,16 @@ struct SettingsView: View {
                     }
                 }
                 Toggle("Enter pastes into the frontmost app", isOn: $model.pasteOnEnter)
-                LabeledContent("Accessibility") {
+                LabeledContent(accessibilityPaneName) {
                     if model.accessibilityTrusted {
                         Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     } else {
                         Button(String(localized: "Allow\u{2026}")) { actions.allowAccessibility() }
                     }
+                }
+                if !model.accessibilityTrusted {
+                    Text(accessibilitySteps)
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             } header: {
                 Text("Picker")

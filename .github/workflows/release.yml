@@ -2,8 +2,11 @@ name: Release
 
 # Tag `vX.Y.Z` -> test, stamp the version, build Ap.app (the menu bar app with the ap CLI inside), publish a GitHub
 # Release with the zip + checksum, then bump the Homebrew cask in sadayuki-matsuno/homebrew-tap.
-# The runner has no signing certificate, so the app is ad-hoc signed: the first launch needs "Open Anyway" in
-# System Settings until the app is notarized; the cask's postflight clears the quarantine flag on install.
+# The app is signed with the fixed self-signed certificate in the AP_SIGNING_CERTIFICATE_P12 (base64) and
+# AP_SIGNING_CERTIFICATE_PASSWORD secrets, so the permission users grant to Ap survives upgrades. Without them it is
+# ad-hoc signed, with a warning. scripts/make-signing-certificate.sh creates the certificate.
+# Either way it isn't notarized: a manual download needs "Open Anyway" in System Settings, and the cask's postflight
+# clears the quarantine flag on install.
 # A tag with a hyphen (e.g. v1.0.0-rc1) becomes a pre-release and never touches the tap.
 # Re-running the workflow for an existing release re-uploads the assets and continues to the tap step.
 
@@ -41,8 +44,73 @@ jobs:
           sed -i '' -E "s/^let apVersion = \".*\"/let apVersion = \"${VERSION}\"/" Sources/ap/Version.swift
           grep -q "^let apVersion = \"${VERSION}\"$" Sources/ap/Version.swift
 
+      # The secrets are only in this step's environment, and this workflow only runs for pushed tags, never for pull
+      # requests. AP_SIGN_IDENTITY becomes the certificate's SHA-1, which names it unambiguously for codesign
+      - name: Import the signing certificate
+        env:
+          CERTIFICATE_P12: ${{ secrets.AP_SIGNING_CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.AP_SIGNING_CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -z "$CERTIFICATE_P12" ] && [ -z "$CERTIFICATE_PASSWORD" ]; then
+            echo "::warning::No signing certificate secrets: Ap.app is ad-hoc signed, so users have to grant the paste permission again after this upgrade"
+            echo "AP_SIGN_IDENTITY=-" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          if [ -z "$CERTIFICATE_P12" ] || [ -z "$CERTIFICATE_PASSWORD" ]; then
+            echo "::error::Only one of AP_SIGNING_CERTIFICATE_P12 and AP_SIGNING_CERTIFICATE_PASSWORD is set"
+            exit 1
+          fi
+          umask 077
+          P12="$RUNNER_TEMP/ap-signing.p12"
+          KEYCHAIN="$RUNNER_TEMP/ap-signing.keychain-db"
+          trap 'rm -f "$P12"' EXIT
+          printf '%s' "$CERTIFICATE_P12" | base64 -D > "$P12"
+          KEYCHAIN_PASSWORD=$(/usr/bin/openssl rand -hex 32)
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$P12" -k "$KEYCHAIN" -f pkcs12 -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          # Lets codesign use the key without a GUI prompt
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          # codesign looks identities up in the search list. login.keychain-db is the runner's default one
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          # Without -v: the certificate is untrusted, which codesign accepts but -v hides
+          IDENTITY=$(security find-identity -p codesigning "$KEYCHAIN" | grep -oE '[0-9A-F]{40}' | sort -u)
+          if ! printf '%s' "$IDENTITY" | grep -qE '^[0-9A-F]{40}$' || [ "${#IDENTITY}" -ne 40 ]; then
+            echo "::error::Expected exactly one code signing identity in AP_SIGNING_CERTIFICATE_P12"
+            exit 1
+          fi
+          echo "AP_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
       - name: Build app
-        run: AP_SIGN_IDENTITY=- make app
+        run: make app
+
+      - name: Remove the signing keychain
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/ap-signing.p12"
+          if [ -f "$RUNNER_TEMP/ap-signing.keychain-db" ]; then
+            security delete-keychain "$RUNNER_TEMP/ap-signing.keychain-db"
+          fi
+
+      # The designated requirement is what macOS stores with the user's grant. It must name the certificate, which is
+      # the same in every release, and not this build's cdhash (build-app.sh falls back to ad hoc when signing fails)
+      - name: Check the signature
+        if: env.AP_SIGN_IDENTITY != '-'
+        run: |
+          FINGERPRINT=$(printf '%s' "$AP_SIGN_IDENTITY" | tr 'A-F' 'a-f')
+          for CODE in build/Ap.app build/Ap.app/Contents/MacOS/ap; do
+            REQUIREMENT=$(codesign -d -r- "$CODE" 2>/dev/null)
+            echo "$CODE: $REQUIREMENT"
+            case "$REQUIREMENT" in
+              *cdhash*) echo "::error::$CODE has a cdhash-based designated requirement"; exit 1 ;;
+              *certificate*"H\"$FINGERPRINT\""*) ;;
+              *) echo "::error::$CODE's designated requirement doesn't name the signing certificate"; exit 1 ;;
+            esac
+          done
+          codesign -d -r- build/Ap.app 2>/dev/null | grep -qF 'identifier "com.sadayuki-matsuno.ap"' \
+            || { echo "::error::Unexpected identifier in the designated requirement"; exit 1; }
 
       - name: Check the bundle
         run: |

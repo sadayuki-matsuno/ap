@@ -326,6 +326,23 @@ struct ContextSnapshot: View {
     }
 }
 
+/// What System Settings > Privacy & Security calls the permission that posting Command-V needs. The TCC service is the
+/// same (Accessibility) on every version; only the pane was renamed
+var accessibilityPaneName: String {
+    if #available(macOS 27.3, *) { return String(localized: "System & App Protection Override") }
+    if #available(macOS 27.0, *) { return String(localized: "Device Control and Data Access") }
+    return String(localized: "Accessibility")
+}
+
+/// How to grant it, shown in the banner and in Settings. Since macOS 27.3 an app that is only given target apps stays
+/// untrusted, and one added without any target app is removed from the list again
+var accessibilitySteps: LocalizedStringKey {
+    if #available(macOS 27.3, *) {
+        return "To paste directly with Enter, open System Settings > Privacy & Security > \(accessibilityPaneName), click +, choose Ap, then choose Override System Protections and confirm each item. Choosing individual apps isn’t enough for Enter to paste, and if you choose none, macOS removes Ap from the list."
+    }
+    return "To paste directly with Enter, turn on Ap in System Settings > Privacy & Security > \(accessibilityPaneName)."
+}
+
 /// Inline onboarding for the Accessibility permission (shown on Enter without it, and once on first launch)
 struct AccessibilityBannerView: View {
     let banner: AccessibilityBanner
@@ -349,14 +366,14 @@ struct AccessibilityBannerView: View {
             case .request(let retry):
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Allow Ap to paste into other apps").font(.headline)
-                    Text("The clip was copied. To paste it directly with Enter, turn on Ap in System Settings > Privacy & Security > Accessibility.")
+                    Text(accessibilitySteps)
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     if retry {
-                        Text("If Ap is already listed, remove it with \u{2212} and add it again (a rebuilt Ap is a new app to macOS). If the switch is on, relaunch Ap.")
+                        Text(retryHint)
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     HStack(spacing: 8) {
-                        Button("Open Accessibility Settings") { onAction(.openSettings) }
+                        Button("Open System Settings") { onAction(.openSettings) }
                             .buttonStyle(.borderedProminent)
                         if retry { Button("Relaunch Ap") { onAction(.relaunch) } }
                         Button("Not now") { onAction(.dismiss) }
@@ -370,6 +387,13 @@ struct AccessibilityBannerView: View {
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.accentColor.opacity(0.12))
+    }
+
+    var retryHint: LocalizedStringKey {
+        if #available(macOS 27.3, *) {
+            return "If Ap is already listed, click its \u{24D8} and turn on Control Your Entire Mac and All Apps. If that is already on, remove Ap from the list and add it again (an updated Ap can be a new app to macOS), or relaunch Ap."
+        }
+        return "If Ap is already listed, remove it with \u{2212} and add it again (an updated Ap can be a new app to macOS). If the switch is on, relaunch Ap."
     }
 }
 
@@ -391,7 +415,7 @@ struct Footer: View {
             if let flash = model.flash {
                 Text(flash).foregroundStyle(Color.accentColor).lineLimit(1).truncationMode(.middle)
             } else if model.pasteOnEnter && !model.accessibilityTrusted && model.banner == nil {
-                Text("Enter copies only until Ap is allowed in Privacy & Security > Accessibility")
+                Text("Enter copies only until Ap is allowed in Privacy & Security > \(accessibilityPaneName)")
                     .foregroundStyle(.orange).lineLimit(1)
             }
         }
